@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dashboard - Smartwatch Tracker</title>
+
+  <link rel="stylesheet" href="/static/style.css">
+
+  <!-- Chart.js -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+
+  <!-- Custom chart script -->
+  <script src="/static/charts.js" defer></script>
+</head>
+
+<body>
+  <div class="container">
+
+    <!-- HEADER -->
+    <header role="banner">
+      <h1>Health Dashboard</h1>
+
+      <nav class="top-nav" aria-label="Main Navigation">
+        <div class="welcome-message">
+          Hi, <strong>{{ session.username if session.username else 'User' }}</strong>
+        </div>
+        <ul>
+          <li><a href="/upload">Upload Data</a></li>
+          <li><a href="/logout">Logout</a></li>
+        </ul>
+      </nav>
+    </header>
+
+
+    <!-- MAIN -->
+    <main role="main">
+
+      <!-- SUMMARY SECTION -->
+      <section class="dashboard-section summary-section" aria-labelledby="summary-title">
+        <h2 id="summary-title" class="section-title">Summary Statistics 📊</h2>
+
+        {% if summary and summary.count > 0 %}
+        <div class="summary-card">
+          <h3>Your Health Summary</h3>
+
+          <dl class="stats-list">
+            <dt>Records Count:</dt>
+            <dd>{{ summary.count }}</dd>
+
+            <dt>Total Steps:</dt>
+            <dd>{{ summary.total_steps }}</dd>
+
+            <dt>Average Heart Rate:</dt>
+            <dd>{{ summary.avg_heart_rate | round(1) }} bpm</dd>
+
+            <dt>Average Sleep:</dt>
+            <dd>{{ summary.avg_sleep_hours | round(1) }} h</dd>
+
+            <dt>HR Range:</dt>
+            <dd>{{ summary.min_heart_rate }} - {{ summary.max_heart_rate }} bpm</dd>
+          </dl>
+        </div>
+
+        {% else %}
+        <p class="no-data-message">No data yet. Upload some records to see results.</p>
+        {% endif %}
+      </section>
+
+      <hr>
+
+
+      <!-- ALERTS SECTION -->
+      <section class="dashboard-section alerts-section" aria-labelledby="alerts-title">
+        <h2 id="alerts-title" class="section-title">Health Alerts ⚠️</h2>
+
+        {% if alerts %}
+        <div class="alerts-card">
+          <h3>Active Alerts</h3>
+
+          <ul class="alerts-list">
+            {% for a in alerts %}
+            <li class="alert-item {{ 'alert-unseen' if a[3] == 0 else 'alert-seen' }}">
+
+              <form method="POST" action="/alerts/seen/{{ a[0] }}" class="alert-form">
+                <button type="submit" class="small-btn mark-seen" title="Mark as Seen">✓</button>
+              </form>
+
+              <span class="alert-content">
+                <strong>{{ a[1] }}</strong> —
+                <time datetime="{{ a[2] }}">{{ a[2] }}</time>
+              </span>
+
+            </li>
+            {% endfor %}
+          </ul>
+        </div>
+
+        {% else %}
+        <p class="no-data-message">No active alerts.</p>
+        {% endif %}
+      </section>
+
+      <hr>
+
+
+      <!-- CHART SECTION -->
+      <section class="dashboard-section chart-section" aria-labelledby="chart-title">
+        <h2 id="chart-title" class="section-title">Trend Chart 📈</h2>
+
+        <canvas id="stepsChart" width="600" height="250"></canvas>
+
+        <script>
+          // Safe JSON for JavaScript (fixes VS Code parser errors)
+          const trendData = JSON.parse(`{{ data | tojson | safe }}`);
+
+          document.addEventListener("DOMContentLoaded", () => {
+            if (typeof renderTrendCharts === "function") {
+              renderTrendCharts(trendData);
+            } else {
+              console.error("renderTrendCharts is not defined in charts.js");
+            }
+          });
+        </script>
+      </section>
+
+    </main>
+
+
+    <!-- FOOTER -->
+    <footer role="contentinfo">
+      <p>&copy; 2025 Smartwatch Tracker</p>
+    </footer>
+
+  </div>
+</body>
+</html>
